@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Mupparaju Nihitha Chowdary" />
+  <title>Movie Search App | Mupparaju Nihitha Chowdary</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    header {
+      background: #1e293b;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      border-bottom: 1px solid #334155;
+    }
+    header h1 { font-size: 1.3rem; color: #f59e0b; }
+    nav a {
+      color: #e2e8f0;
+      text-decoration: none;
+      margin-left: 1rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    nav a:hover { color: #f59e0b; }
+    main {
+      max-width: 1100px;
+      width: 92%;
+      margin: 2rem auto;
+    }
+    .search-box {
+      max-width: 600px;
+      margin: 0 auto 2rem auto;
+      text-align: center;
+    }
+    .search-box h2 { margin-bottom: 1rem; font-size: 1.7rem; }
+    form { display: flex; gap: 0.6rem; }
+    input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 1rem;
+    }
+    button {
+      padding: 0.75rem 1.3rem;
+      background: #f59e0b;
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #d97706; }
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1.5rem;
+    }
+    .movie-card {
+      background: #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s ease;
+    }
+    .movie-card:hover { transform: translateY(-5px); }
+    .movie-card img {
+      width: 100%;
+      height: 320px;
+      object-fit: cover;
+      background: #334155;
+    }
+    .movie-info { padding: 1rem; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .movie-info h3 { font-size: 1.1rem; margin-bottom: 0.4rem; color: #f8fafc; }
+    .meta { font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.6rem; }
+    .rating { color: #fbbf24; font-weight: bold; }
+    .summary { font-size: 0.82rem; color: #cbd5e1; line-height: 1.4; }
+    .error {
+      background: #7f1d1d;
+      color: #fecaca;
+      padding: 1rem;
+      border-radius: 8px;
+      text-align: center;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    .loading { text-align: center; color: #94a3b8; }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      background: #1e293b;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>CineScope Search</h1>
+    <nav>
+      <a href="weather.html">Weather App</a>
+      <a href="movies.html">Movie Search App</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="search-box">
+      <h2>Search Movies & Series</h2>
+      <form id="movieForm">
+        <input type="text" id="movieInput" placeholder="Search title (e.g., Inception, Avengers, Batman)..." required />
+        <button type="submit">Search</button>
+      </form>
+    </div>
+    <div id="movieContainer"></div>
+  </main>
+
+  <footer>
+    Built by Mupparaju Nihitha Chowdary | nihithachowdarym@gmail.com | +91 7036915519
+  </footer>
+
+  <script>
+    // ES6+ Arrow Functions, Destructuring, Template Literals & Async/Await
+    const movieForm = document.getElementById('movieForm');
+    const movieInput = document.getElementById('movieInput');
+    const movieContainer = document.getElementById('movieContainer');
+
+    const stripHtmlTags = (html) => (html ? html.replace(/<[^>]*>/g, '') : 'No description available.');
+
+    const searchMovies = async (query) => {
+      movieContainer.innerHTML = `<p class="loading">Searching titles for "${query}"...</p>`;
+
+      try {
+        const response = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`);
+        if (!response.ok) throw new Error('Failed to fetch data from the Movie API.');
+
+        const results = await response.json();
+        if (!results || results.length === 0) {
+          throw new Error(`No movies or shows found matching "${query}". Try another keyword.`);
+        }
+
+        const cardsHtml = results
+          .map(({ show }) => {
+            const { name, image, rating, premiered, genres, summary } = show;
+            const posterUrl = image?.medium || 'https://via.placeholder.com/210x295?text=No+Poster';
+            const score = rating?.average ? `⭐ ${rating.average}/10` : '⭐ N/A';
+            const releaseYear = premiered ? premiered.split('-')[0] : 'Unknown';
+            const genreList = genres.length > 0 ? genres.join(', ') : 'General';
+            const cleanSummary = stripHtmlTags(summary).slice(0, 110) + '...';
+
+            return `
+              <article class="movie-card">
+                <img src="${posterUrl}" alt="${name} Poster" />
+                <div class="movie-info">
+                  <div>
+                    <h3>${name}</h3>
+                    <p class="meta"><span class="rating">${score}</span> • ${releaseYear}</p>
+                    <p class="meta">${genreList}</p>
+                  </div>
+                  <p class="summary">${cleanSummary}</p>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        movieContainer.innerHTML = `<div class="movie-grid">${cardsHtml}</div>`;
+      } catch (error) {
+        movieContainer.innerHTML = `<div class="error">⚠️ ${error.message}</div>`;
+      }
+    };
+
+    movieForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const query = movieInput.value.trim();
+      if (query) searchMovies(query);
+    });
+
+    // Load default results on startup
+    searchMovies('Avengers');
+  </script>
+</body>
+</html>

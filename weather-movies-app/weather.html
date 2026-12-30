@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Mupparaju Nihitha Chowdary" />
+  <title>Weather App | Mupparaju Nihitha Chowdary</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    header {
+      background: rgba(15, 23, 42, 0.85);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    header h1 { font-size: 1.3rem; color: #38bdf8; }
+    nav a {
+      color: #e2e8f0;
+      text-decoration: none;
+      margin-left: 1rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    nav a:hover { color: #38bdf8; }
+    main {
+      max-width: 520px;
+      width: 92%;
+      margin: 2rem auto;
+      background: rgba(30, 41, 59, 0.95);
+      padding: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h2 { text-align: center; margin-bottom: 1.2rem; font-size: 1.6rem; }
+    form { display: flex; gap: 0.6rem; margin-bottom: 1.5rem; }
+    input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 1rem;
+    }
+    button {
+      padding: 0.75rem 1.25rem;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    .weather-card {
+      background: #0f172a;
+      padding: 1.5rem;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      text-align: center;
+    }
+    .temp { font-size: 3rem; font-weight: 800; color: #38bdf8; margin: 0.5rem 0; }
+    .details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1.2rem;
+      padding-top: 1rem;
+      border-top: 1px solid #1e293b;
+    }
+    .detail-box { background: #1e293b; padding: 0.75rem; border-radius: 8px; }
+    .error {
+      background: #7f1d1d;
+      color: #fecaca;
+      padding: 0.9rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .loading { text-align: center; color: #94a3b8; }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>SkyCast Weather</h1>
+    <nav>
+      <a href="weather.html">Weather App</a>
+      <a href="movies.html">Movie Search App</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Real-Time Weather Search</h2>
+    <form id="weatherForm">
+      <input type="text" id="cityInput" placeholder="Enter city name (e.g., Amaravati, Hyderabad)" required />
+      <button type="submit">Search</button>
+    </form>
+    <div id="weatherResult"></div>
+  </main>
+
+  <footer>
+    Built by Mupparaju Nihitha Chowdary | nihithachowdarym@gmail.com | +91 7036915519
+  </footer>
+
+  <script>
+    // ES6+ Arrow Functions, Destructuring, Template Literals & Async/Await
+    const weatherForm = document.getElementById('weatherForm');
+    const cityInput = document.getElementById('cityInput');
+    const weatherResult = document.getElementById('weatherResult');
+
+    const getWeatherDescription = (code) => {
+      const codes = {
+        0: 'Clear Sky ☀️',
+        1: 'Mainly Clear 🌤️',
+        2: 'Partly Cloudy ⛅',
+        3: 'Overcast ☁️',
+        45: 'Foggy 🌫️',
+        51: 'Light Drizzle 🌦️',
+        61: 'Rainy 🌧️',
+        71: 'Snowfall ❄️',
+        80: 'Rain Showers 🌦️',
+        95: 'Thunderstorm ⛈️'
+      };
+      return codes[code] || 'Moderate Weather Conditions 🌡️';
+    };
+
+    const fetchWeatherByCity = async (city) => {
+      weatherResult.innerHTML = `<p class="loading">Fetching live weather for "${city}"...</p>`;
+
+      try {
+        // Step 1: Geocoding API to get latitude & longitude
+        const geoRes = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`
+        );
+        if (!geoRes.ok) throw new Error('Network error while searching location.');
+
+        const geoData = await geoRes.json();
+        if (!geoData.results || geoData.results.length === 0) {
+          throw new Error(`City "${city}" not found. Please check the spelling and try again.`);
+        }
+
+        // Object Destructuring
+        const { name, country, latitude, longitude } = geoData.results[0];
+
+        // Step 2: Weather API using coordinates
+        const weatherRes = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`
+        );
+        if (!weatherRes.ok) throw new Error('Unable to retrieve weather telemetry.');
+
+        const { current } = await weatherRes.json();
+        const { temperature_2m, relative_humidity_2m, weather_code, wind_speed_10m } = current;
+
+        // Dynamic DOM Rendering with Template Literals
+        weatherResult.innerHTML = `
+          <div class="weather-card">
+            <h3>${name}, ${country}</h3>
+            <p class="temp">${temperature_2m}°C</p>
+            <p>${getWeatherDescription(weather_code)}</p>
+            <div class="details">
+              <div class="detail-box">
+                <strong>Humidity</strong>
+                <p>${relative_humidity_2m}%</p>
+              </div>
+              <div class="detail-box">
+                <strong>Wind Speed</strong>
+                <p>${wind_speed_10m} km/h</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } catch (error) {
+        weatherResult.innerHTML = `<div class="error">⚠️ ${error.message}</div>`;
+      }
+    };
+
+    weatherForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const city = cityInput.value.trim();
+      if (city) fetchWeatherByCity(city);
+    });
+
+    // Load default city on startup
+    fetchWeatherByCity('Vijayawada');
+  </script>
+</body>
+</html>
